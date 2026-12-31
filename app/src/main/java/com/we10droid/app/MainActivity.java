@@ -1,7 +1,12 @@
 package com.we10droid.app;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -18,28 +23,35 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        File dataDir = getExternalFilesDir(null);
-        if (dataDir == null) {
-            Toast.makeText(this, "Gagal mengakses penyimpanan", Toast.LENGTH_LONG).show();
-            return;
+        // Minta izin All Files Access di Android 11+ (termasuk Android 13)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                intent.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+                Toast.makeText(this, "Aktifkan izin akses semua file dulu", Toast.LENGTH_LONG).show();
+                return;
+            }
         }
 
+        // Buat folder sendiri di /storage/emulated/0/WE10DROID
+        File dataDir = new File(Environment.getExternalStorageDirectory(), "WE10DROID");
         if (!dataDir.exists()) {
             dataDir.mkdirs();
         }
 
-        // 1. Otomatis salin konfigurasi optimal Snapdragon 680 saat pertama dibuka
+        // Otomatis salin konfigurasi optimal Snapdragon 680
         File configFile = new File(dataDir, CONFIG_NAME);
         if (!configFile.exists()) {
             copyAssetToFile(CONFIG_NAME, configFile);
         }
 
-        // 2. Cek keberadaan file ISO WE 10
+        // Cek keberadaan file ISO WE 10
         File isoFile = new File(dataDir, ISO_NAME);
         if (!isoFile.exists()) {
             Toast.makeText(
                 this,
-                "Taruh file game.iso di:\n" + dataDir.getAbsolutePath(),
+                "Taruh file game.iso di folder:\nMemori Internal/WE10DROID/",
                 Toast.LENGTH_LONG
             ).show();
         } else {
